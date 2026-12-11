@@ -1,3 +1,19 @@
+## [0.8.2] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(k8s)* Set ndots 2 on API pods
+- *(docker)* Build the entitlements-api package
+- *(ci)* Require a green image build before preparing a release
+
+### 📚 Documentation
+
+- Add the feature work checkpoint pointer
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Merge master into develop after v0.8.1
+- Test on MongoDB 8.0 in CI, PR validation, and release
 ## [0.8.1] - 2026-11-19
 
 ### 🐛 Bug Fixes
