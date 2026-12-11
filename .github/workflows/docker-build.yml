@@ -146,6 +146,9 @@ jobs:
                   docker buildx imagetools inspect ghcr.io/sweetrpg/entitlements-api:${{ needs.meta.outputs.build-version }}
 
     update-deployment:
+        permissions:
+            contents: read
+            id-token: write
         needs: merge
         if: startsWith(github.ref, 'refs/tags/v')
         uses: sweetrpg/github-actions/.github/workflows/argocd-update-deployment.yaml@master
