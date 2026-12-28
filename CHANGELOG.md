@@ -1,3 +1,19 @@
+## [0.9.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(me)* Add GET /me/entitlements for the caller's own entitlements
+
+### 🐛 Bug Fixes
+
+- *(me)* Warn when the entitlement listing hits the key cap
+
+### ⚙️ Miscellaneous Tasks
+
+- Prepare release workflows for the release environment
+- *(release)* Merge master into develop after v0.8.2
+- Tag releases on the master push only
+- Grant id-token to release and deploy workflow callers
 ## [0.8.2] - 2026-12-11
 
 ### 🐛 Bug Fixes

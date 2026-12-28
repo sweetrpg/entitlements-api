@@ -50,6 +50,8 @@ const (
 
 	// MaxBatchKeys caps how many keys one batch check may name or expand to.
 	MaxBatchKeys = 200
+	// MaxListedKeys caps how many keys the caller's own entitlement listing returns.
+	MaxListedKeys = 1000
 	// MaxAuditPage caps how many audit entries one request returns.
 	MaxAuditPage = 200
 

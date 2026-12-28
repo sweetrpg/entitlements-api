@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/sweetrpg/common.go/logging"
 	"github.com/sweetrpg/entitlements-api/constants"
 	"github.com/sweetrpg/entitlements-api/models"
 )
@@ -12,10 +13,11 @@ import (
 // Result is one key's effective value for a user. Usage is never included; counting against a
 // limit is the consumer's job.
 type Result struct {
-	Key        string
-	Type       models.KeyType
-	Value      int64
-	TTLSeconds int
+	Key         string
+	Type        models.KeyType
+	Value       int64
+	TTLSeconds  int
+	Description string
 }
 
 // UnknownKeysError lists requested keys that are not in the catalog.
@@ -47,6 +49,37 @@ func (s *Service) CheckPrefix(ctx context.Context, userID, prefix string) ([]Res
 	return s.resolveKeys(ctx, userID, names, keys)
 }
 
+// CheckAll returns every live key (up to MaxListedKeys, logging a warning when more exist) with
+// its effective value for userID.
+func (s *Service) CheckAll(ctx context.Context, userID string) ([]Result, error) {
+	var keys []models.Key
+	for len(keys) < constants.MaxListedKeys {
+		page, err := s.store.ListKeys(ctx, "", constants.MaxBatchKeys, int64(len(keys)))
+		if err != nil {
+			return nil, err
+		}
+		keys = append(keys, page...)
+		if len(page) < constants.MaxBatchKeys {
+			break
+		}
+	}
+	if len(keys) >= constants.MaxListedKeys {
+		keys = keys[:constants.MaxListedKeys]
+		more, err := s.store.ListKeys(ctx, "", 1, int64(len(keys)))
+		if err != nil {
+			return nil, err
+		}
+		if len(more) > 0 {
+			logging.Logger.Warn("entitlement listing truncated at the key cap", "cap", constants.MaxListedKeys)
+		}
+	}
+	names := make([]string, len(keys))
+	for i, k := range keys {
+		names[i] = k.Key
+	}
+	return s.resolveKeys(ctx, userID, names, keys)
+}
+
 // resolveKeys returns clamped effective values: a limit key with a maximum never reports more.
 func (s *Service) resolveKeys(ctx context.Context, userID string, names []string, keys []models.Key) ([]Result, error) {
 	byName, values, err := s.rawValues(ctx, userID, names, keys)
@@ -56,7 +89,7 @@ func (s *Service) resolveKeys(ctx context.Context, userID string, names []string
 	out := make([]Result, 0, len(names))
 	for _, n := range names {
 		k := byName[n]
-		out = append(out, Result{Key: n, Type: k.Type, Value: clamp(k, values[n]), TTLSeconds: k.TTLSeconds})
+		out = append(out, Result{Key: n, Type: k.Type, Value: clamp(k, values[n]), TTLSeconds: k.TTLSeconds, Description: k.Description})
 	}
 	return out, nil
 }
