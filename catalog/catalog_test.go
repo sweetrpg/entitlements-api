@@ -3,10 +3,12 @@ package catalog
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/sweetrpg/common.go/logging"
+	"github.com/sweetrpg/entitlements-api/constants"
 	"github.com/sweetrpg/entitlements-api/data"
 	"github.com/sweetrpg/entitlements-api/models"
 )
@@ -379,5 +381,34 @@ func TestDuplicatesAreRejectedWithoutADatabaseUniqueIndex(t *testing.T) {
 	}
 	if list, _ := s.ListKeys(ctx, "", 50, 0); len(list) != 1 {
 		t.Errorf("keys stored = %d, want 1", len(list))
+	}
+}
+
+func TestCheckAllListsEveryKeyAcrossPages(t *testing.T) {
+	s, _ := newSvc(t)
+	total := constants.MaxBatchKeys + 5
+	for i := 0; i < total; i++ {
+		if _, err := s.CreateKey(ctx, "admin", KeyInput{Key: fmt.Sprintf("many.key_%03d", i), Type: models.TypeFlag}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	results, err := s.CheckAll(ctx, "user-1")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != total {
+		t.Errorf("listed %d keys, want %d", len(results), total)
+	}
+}
+
+func TestCheckAllWithNoKeysIsEmpty(t *testing.T) {
+	s, _ := newSvc(t)
+
+	results, err := s.CheckAll(ctx, "user-1")
+
+	if err != nil || len(results) != 0 {
+		t.Errorf("results = %v, err = %v, want none", results, err)
 	}
 }

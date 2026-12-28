@@ -12,6 +12,7 @@ import (
 func SetupHandlers(g *gin.Engine, svc *catalog.Service, bill *billing.Service, authzClient *authz.Client, cfg *config.Config) {
 	setupAdminHandlers(g, svc, authzClient)
 	setupCheckHandlers(g, svc, authzClient)
+	setupMeHandlers(g, svc, authzClient)
 	setupBillingHandlers(g, bill, authzClient)
 	setupWebhookHandlers(g, bill, cfg.StripeWebhookSecret)
 	setupStatusHandlers(g)
