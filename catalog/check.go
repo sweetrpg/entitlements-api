@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/sweetrpg/common.go/logging"
 	"github.com/sweetrpg/entitlements-api/constants"
 	"github.com/sweetrpg/entitlements-api/models"
 )
@@ -48,7 +49,8 @@ func (s *Service) CheckPrefix(ctx context.Context, userID, prefix string) ([]Res
 	return s.resolveKeys(ctx, userID, names, keys)
 }
 
-// CheckAll returns every live key (up to MaxListedKeys) with its effective value for userID.
+// CheckAll returns every live key (up to MaxListedKeys, logging a warning when more exist) with
+// its effective value for userID.
 func (s *Service) CheckAll(ctx context.Context, userID string) ([]Result, error) {
 	var keys []models.Key
 	for len(keys) < constants.MaxListedKeys {
@@ -59,6 +61,16 @@ func (s *Service) CheckAll(ctx context.Context, userID string) ([]Result, error)
 		keys = append(keys, page...)
 		if len(page) < constants.MaxBatchKeys {
 			break
+		}
+	}
+	if len(keys) >= constants.MaxListedKeys {
+		keys = keys[:constants.MaxListedKeys]
+		more, err := s.store.ListKeys(ctx, "", 1, int64(len(keys)))
+		if err != nil {
+			return nil, err
+		}
+		if len(more) > 0 {
+			logging.Logger.Warn("entitlement listing truncated at the key cap", "cap", constants.MaxListedKeys)
 		}
 	}
 	names := make([]string, len(keys))

@@ -1,9 +1,11 @@
 package catalog
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +13,7 @@ import (
 	"github.com/sweetrpg/entitlements-api/constants"
 	"github.com/sweetrpg/entitlements-api/data"
 	"github.com/sweetrpg/entitlements-api/models"
+	"github.com/zerodha/logf"
 )
 
 var ctx = context.Background()
@@ -410,5 +413,56 @@ func TestCheckAllWithNoKeysIsEmpty(t *testing.T) {
 
 	if err != nil || len(results) != 0 {
 		t.Errorf("results = %v, err = %v, want none", results, err)
+	}
+}
+
+// logsOf swaps in a logger that writes to the returned buffer for the rest of the test.
+func logsOf(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	buf := &bytes.Buffer{}
+	prev := logging.Logger
+	logging.Logger = logf.New(logf.Opts{Writer: buf, Level: logf.WarnLevel})
+	t.Cleanup(func() { logging.Logger = prev })
+	return buf
+}
+
+func TestCheckAllCutsAtTheCapAndWarns(t *testing.T) {
+	s, _ := newSvc(t)
+	for i := 0; i <= constants.MaxListedKeys; i++ {
+		if _, err := s.CreateKey(ctx, "admin", KeyInput{Key: fmt.Sprintf("cap.key_%04d", i), Type: models.TypeFlag}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	logs := logsOf(t)
+
+	results, err := s.CheckAll(ctx, "user-1")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != constants.MaxListedKeys {
+		t.Errorf("listed %d keys, want the cap %d", len(results), constants.MaxListedKeys)
+	}
+	if !strings.Contains(logs.String(), "truncated") {
+		t.Errorf("no truncation warning logged: %q", logs.String())
+	}
+}
+
+func TestCheckAllAtExactlyTheCapDoesNotWarn(t *testing.T) {
+	s, _ := newSvc(t)
+	for i := 0; i < constants.MaxListedKeys; i++ {
+		if _, err := s.CreateKey(ctx, "admin", KeyInput{Key: fmt.Sprintf("cap.key_%04d", i), Type: models.TypeFlag}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	logs := logsOf(t)
+
+	results, err := s.CheckAll(ctx, "user-1")
+
+	if err != nil || len(results) != constants.MaxListedKeys {
+		t.Fatalf("results = %d, err = %v, want all %d", len(results), err, constants.MaxListedKeys)
+	}
+	if logs.Len() != 0 {
+		t.Errorf("unexpected log output: %q", logs.String())
 	}
 }
