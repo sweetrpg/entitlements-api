@@ -269,6 +269,32 @@ const docTemplate = `{
                 }
             }
         },
+        "/me/entitlements": {
+            "get": {
+                "description": "Every catalog key with the verified caller's effective value (overrides applied, limits clamped to the key's maximum). Grant sources, override reasons and usage are never included. No user ID is accepted.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "me"
+                ],
+                "summary": "List the caller's entitlements",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.MyEntitlementsVO"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/vo.ErrorVO"
+                        }
+                    }
+                }
+            }
+        },
         "/status/health": {
             "get": {
                 "description": "Health check",
@@ -424,6 +450,32 @@ const docTemplate = `{
                 },
                 "quote": {
                     "$ref": "#/definitions/billing.Quote"
+                }
+            }
+        },
+        "server.MyEntitlementVO": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/models.KeyType"
+                },
+                "value": {}
+            }
+        },
+        "server.MyEntitlementsVO": {
+            "type": "object",
+            "properties": {
+                "entitlements": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/server.MyEntitlementVO"
+                    }
                 }
             }
         },
