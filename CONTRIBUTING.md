@@ -2,6 +2,11 @@
 
 Thanks for considering a contribution to `entitlements-api`.
 
+The [SweetRPG contribution policy](https://github.com/sweetrpg/.github/blob/master/CONTRIBUTING.md)
+applies to this repo. Read it first: it covers signing, commit messages, AI-assisted work, review,
+and credit. **All commits must be signed**, with a signature GitHub shows as Verified; we can't
+merge a PR without that. This file covers what is specific to `entitlements-api`.
+
 ## Branching
 
 This repo follows the sweetrpg platform's git-flow convention (`docs/git-flow.md` in
@@ -21,16 +26,6 @@ git push -u origin feature/my-change
 # open a PR: feature/my-change -> develop
 ```
 
-## Commit messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-<type>(<scope>): <description>
-```
-
-Commits must be signed. Squash merging is disabled; PRs merge with a merge commit or rebase.
-
 ## Running checks locally
 
 ```bash
@@ -38,11 +33,6 @@ test -z "$(gofmt -l .)"
 go vet ./...
 go test -race ./...
 ```
-
-## Pull requests
-
-CI runs on PRs targeting `master` and `develop`. Once checks pass and the PR is reviewed, it
-can be merged (auto-merge is enabled once required checks pass).
 
 ## Releases
 
